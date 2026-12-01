@@ -2,12 +2,15 @@ const products = [];
 
 const searchInput = document.querySelector("#search-input");
 
- const categorySelect=document.querySelector("#category");
+const categorySelect = document.querySelector("#category");
 
- const sortedPrice=document.querySelector("#sort-price");
+const sortedPrice = document.querySelector("#sort-price");
 
+const statusMessage = document.querySelector("#status");
 
 async function fetchProducts() {
+  statusMessage.textContent = "Loading products...";
+
   try {
     const response = await fetch("https://dummyjson.com/products?limit=20");
     if (!response.ok) {
@@ -19,34 +22,39 @@ async function fetchProducts() {
       products.push(product);
     });
 
-   console.log(products);
+    const categories = [
+      ...new Set(products.map((product) => product.category)),
+    ];
 
-   const categories=[...new Set(products.map((product)=>product.category))];
-   console.log(categories);
-   
+    categories.forEach((categoryName) => {
+      const option = document.createElement("option");
+      option.value = categoryName;
+      option.textContent = categoryName;
+      categorySelect.append(option);
+    });
 
-   const category=document.querySelector("#category");
+    statusMessage.textContent = "";
 
-   categories.forEach((categoryName)=>{const option=document.createElement("option");
-    option.value=categoryName;
-    option.textContent=categoryName;
-    category.append(option);
-   });
-   
     renderProducts(products);
-
-    
   } catch (error) {
     console.error("Failed to fetch products:", error);
+    statusMessage.textContent = "Could not load products. Please try again.";
   }
 }
 
- function renderProducts(productArray) {
-      const productsList = document.querySelector("#products-container");
+function renderProducts(productArray) {
+  const productsList = document.querySelector("#products-container");
 
-      productsList.innerHTML="";
-      productArray.forEach((product) => {
-        const card = `
+  productsList.innerHTML = "";
+
+  if (productArray.length === 0) {
+    statusMessage.textContent =
+      "No products found. Try another search or filter.";
+  } else {
+    statusMessage.textContent = "";
+  }
+  productArray.forEach((product) => {
+    const card = `
         <div class="product-card">
         <img src="${product.thumbnail}" alt="${product.title}">
         <h2>${product.title}</h2>
@@ -54,50 +62,40 @@ async function fetchProducts() {
         <p>${product.category}</p>
         </div>`;
 
-        productsList.innerHTML += card;
-      });
-    }
-
-        
-function searchProducts(){
-    const searchTerm=searchInput.value.toLowerCase();
-
-    const filteredProducts=products.filter((product) => product.title.toLowerCase().includes(searchTerm));
-
-    renderProducts(filteredProducts);
-}
- 
-
-function filterByCategory(){
-   
-    const selectedCategory=categorySelect.value;
-
-    if(selectedCategory === "all"){
-    renderProducts(products);
-    }
-    else{
-    const filteredProducts=products.filter((product)=>product.category===selectedCategory);
-
-    renderProducts(filteredProducts);
-    }
+    productsList.innerHTML += card;
+  });
 }
 
-function sortProducts(){
-    const sortedValue=sortedPrice.value;
+function applyFilters() {
+  let filteredProducts = products.slice();
 
-    let sortedArray=products.slice();
+  const searchTerm = searchInput.value.toLowerCase();
 
-    if(sortedValue === "low-high"){
-       sortedArray.sort((a,b)=>a.price - b.price);
-    }
-    renderProducts(sortedArray);
+  filteredProducts = filteredProducts.filter((product) =>
+    product.title.toLowerCase().includes(searchTerm),
+  );
+
+  const selectedCategory = categorySelect.value;
+
+  if (selectedCategory !== "all") {
+    filteredProducts = filteredProducts.filter(
+      (product) => product.category === selectedCategory,
+    );
+  }
+
+  const sortValue = sortedPrice.value;
+
+  if (sortValue === "low-high") {
+    filteredProducts.sort((a, b) => a.price - b.price);
+  }
+
+  renderProducts(filteredProducts);
 }
 
+searchInput.addEventListener("input", applyFilters);
 
-searchInput.addEventListener("input", searchProducts);
+categorySelect.addEventListener("change", applyFilters);
 
-categorySelect.addEventListener("change",filterByCategory);
-
-sortedPrice.addEventListener("change",sortProducts)
+sortedPrice.addEventListener("change", applyFilters);
 
 fetchProducts();
