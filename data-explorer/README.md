@@ -54,6 +54,7 @@ A responsive web application built with HTML, CSS, and JavaScript that fetches p
 ## Project Structure
 
 
+```text
 Data-Explorer/
 ├── index.html
 ├── style.css
@@ -65,4 +66,5 @@ Data-Explorer/
     ├── desktop-view.png
     ├── mobile-view.png
     └── tablet-view.png
+```
 
